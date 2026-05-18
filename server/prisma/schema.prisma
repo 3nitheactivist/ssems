@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(ANALYST)
+  createdAt DateTime @default(now())
+  projects  SoftwareProject[]
+  reports   Report[]
+}
+
+model SoftwareProject {
+  id              String        @id @default(cuid())
+  name            String
+  description     String?
+  version         String?
+  status          String        @default("ACTIVE")
+  createdBy       String
+  createdAt       DateTime      @default(now())
+  user            User          @relation(fields: [createdBy], references: [id])
+  vulnerabilities Vulnerability[]
+  riskScores      RiskScore[]
+  reports         Report[]
+}
+
+model Vulnerability {
+  id          String            @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  severity    Severity          @default(LOW)
+  status      VulnerabilityStatus @default(OPEN)
+  cvssScore   Float?
+  createdAt   DateTime          @default(now())
+  project     SoftwareProject   @relation(fields: [projectId], references: [id])
+}
+
+model RiskScore {
+  id               String            @id @default(cuid())
+  projectId        String
+  score            Float
+  complianceStatus ComplianceStatus  @default(WARNING)
+  calculatedAt     DateTime          @default(now())
+  project          SoftwareProject   @relation(fields: [projectId], references: [id])
+}
+
+model Report {
+  id          String          @id @default(cuid())
+  projectId   String
+  generatedBy String
+  summary     String?
+  createdAt   DateTime        @default(now())
+  project     SoftwareProject @relation(fields: [projectId], references: [id])
+  user        User            @relation(fields: [generatedBy], references: [id])
+}
+
+enum Role {
+  ADMIN
+  ANALYST
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum VulnerabilityStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum ComplianceStatus {
+  PASS
+  FAIL
+  WARNING
+}
