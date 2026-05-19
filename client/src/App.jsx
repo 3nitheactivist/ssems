@@ -1,7 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import MainLayout from './components/layout/MainLayout'
+import MobileBlock from './components/MobileBlock'
 
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -12,14 +14,39 @@ import Vulnerabilities from './pages/Vulnerabilities'
 import Reports from './pages/Reports'
 import Users from './pages/Users'
 
+const MOBILE_EXEMPT = ['/login', '/register', '/not-supported']
+
+function MobileRedirect() {
+  const navigate  = useNavigate()
+  const location  = useLocation()
+
+  useEffect(() => {
+    function check() {
+      const isMobile = window.innerWidth < 1024
+      const isExempt = MOBILE_EXEMPT.includes(location.pathname)
+      if (isMobile && !isExempt) {
+        navigate('/not-supported', { replace: true })
+      }
+    }
+
+    check()
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [location.pathname, navigate])
+
+  return null
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <MobileRedirect />
         <Routes>
           {/* Public routes — no layout */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          <Route path="/login"         element={<Login />} />
+          <Route path="/register"      element={<Register />} />
+          <Route path="/not-supported" element={<MobileBlock />} />
 
           {/* Protected routes — wrapped in MainLayout via nested routing */}
           <Route
